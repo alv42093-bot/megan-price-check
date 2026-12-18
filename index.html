@@ -58,7 +58,7 @@ footer{text-align:center;color:#555;font-size:.7rem;padding:14px;}
 <body>
 <header>
   <div class="brand">
-    <h1>💍 Megan Price Check <span class="badge gold" id="appVer" style="vertical-align:middle;">v2.9.1</span> <span id="storeBadge" class="badge gold" style="display:none;vertical-align:middle;"></span></h1>
+    <h1>💍 Megan Price Check <span class="badge gold" id="appVer" style="vertical-align:middle;">v2.9.2</span> <span id="storeBadge" class="badge gold" style="display:none;vertical-align:middle;"></span></h1>
     <span class="count" id="countBadge">QBM + SCM</span>
   </div>
   <div class="discbar">
@@ -105,7 +105,7 @@ footer{text-align:center;color:#555;font-size:.7rem;padding:14px;}
   <div id="scanBar"><span>Point at the barcode on the tag</span><button id="scanClose" onclick="stopScan()">✕ Close</button></div>
 </div>
 
-<footer>v2.9.1 · Data: StockOnline M002 + T006 (auto 3h + 09:30, Force Sync on tap) · Camera needs HTTPS</footer>
+<footer>v2.9.2 · Data: StockOnline M002 + T006 (auto 3h + 09:30, Force Sync on tap) · Camera needs HTTPS</footer>
 
 <!-- Staff login gate -->
 <div id="gate" style="display:none;position:fixed;inset:0;z-index:2000;background:linear-gradient(160deg,#1f2a38,#000);flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;">
@@ -425,7 +425,7 @@ async function forceSync(){
   try{
     const r=await fetch(`https://api.github.com/repos/${GH_REPO}/actions/workflows/sync.yml/dispatches`,{
       method:'POST',
-      headers:{'Authorization':String.fromCharCode(66,101,97,114,114,114,32)+GH_DISPATCH_TOKEN,'Accept':'application/vnd.github+json','Content-Type':'application/json'},
+      headers:{'Authorization':String.fromCharCode(116,111,107,101,110,32)+GH_DISPATCH_TOKEN,'Accept':'application/vnd.github+json','Content-Type':'application/json'},
       body:JSON.stringify({ref:'main'})
     });
     if(r.status!==204) throw new Error('dispatch '+r.status);
