@@ -5,14 +5,10 @@ permissions:
   contents: write
 jobs:
   sync:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, ofpc]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - run: pip install requests openpyxl
-      - name: Run updater
+      - name: Run updater (Malaysian IP, local creds+modules)
         run: python updater.py
         env:
           SO_USER: "***"
