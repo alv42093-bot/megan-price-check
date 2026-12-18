@@ -157,6 +157,8 @@ def main():
     # publish to GitHub Pages repo (best-effort; local JSON already updated)
     try:
         import subprocess
+        subprocess.run(["git", "pull", "--rebase", "--autostash", "origin", "main"], cwd=HERE,
+                       check=True, capture_output=True, timeout=120)
         subprocess.run(["git", "add", "items_qbm_scm.json"], cwd=HERE, check=True,
                        capture_output=True, timeout=60)
         r = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=HERE, capture_output=True)
