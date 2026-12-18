@@ -58,7 +58,7 @@ footer{text-align:center;color:#555;font-size:.7rem;padding:14px;}
 <body>
 <header>
   <div class="brand">
-    <h1>💍 Megan Price Check <span class="badge gold" id="appVer" style="vertical-align:middle;">v2.7</span> <span id="storeBadge" class="badge gold" style="display:none;vertical-align:middle;"></span></h1>
+    <h1>💍 Megan Price Check <span class="badge gold" id="appVer" style="vertical-align:middle;">v2.8</span> <span id="storeBadge" class="badge gold" style="display:none;vertical-align:middle;"></span></h1>
     <span class="count" id="countBadge">QBM + SCM</span>
   </div>
   <div class="discbar">
@@ -105,16 +105,16 @@ footer{text-align:center;color:#555;font-size:.7rem;padding:14px;}
   <div id="scanBar"><span>Point at the barcode on the tag</span><button id="scanClose" onclick="stopScan()">✕ Close</button></div>
 </div>
 
-<footer>v2.7 · Data: StockOnline M002 + T006 (auto 3h + 09:30, Force Sync on tap) · Camera needs HTTPS</footer>
+<footer>v2.8 · Data: StockOnline M002 + T006 (auto 3h + 09:30, Force Sync on tap) · Camera needs HTTPS</footer>
 
 <!-- Staff login gate -->
 <div id="gate" style="display:none;position:fixed;inset:0;z-index:2000;background:linear-gradient(160deg,#1f2a38,#000);flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;">
   <div style="font-size:2rem;">💍</div>
   <div style="color:var(--gold);font-size:1.2rem;font-weight:700;letter-spacing:1px;">MEGAN PRICE CHECK</div>
-  <div style="color:#999;font-size:.8rem;">Enter your store PIN</div>
+  <div style="color:#999;font-size:.8rem;">Enter PIN</div>
   <input type="text" id="pinInput" inputmode="text" autocapitalize="characters" autocomplete="off"
     style="width:200px;text-align:center;font-size:22px;letter-spacing:8px;padding:12px;border-radius:12px;border:2px solid var(--gold);background:#1c1c1c;color:#fff;"
-    placeholder="QBM / SCM" onkeydown="if(event.key==='Enter')checkPin()">
+    placeholder="••••" onkeydown="if(event.key==='Enter')checkPin()">
   <button onclick="checkPin()" style="background:var(--gold);color:#000;border:none;border-radius:10px;padding:12px 34px;font-weight:700;font-size:1rem;cursor:pointer;">Unlock</button>
   <div id="pinErr" style="color:var(--red);font-size:.85rem;min-height:18px;"></div>
 </div>
@@ -137,7 +137,7 @@ function checkPin(){
     document.body.style.overflow='';
     paintStoreBadge();
   }else{
-    document.getElementById('pinErr').innerText='Wrong PIN — use your store code (QBM or SCM)';
+    document.getElementById('pinErr').innerText='Wrong PIN — try again';
     document.getElementById('pinInput').value='';
   }
 }
