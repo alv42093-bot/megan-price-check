@@ -53,11 +53,9 @@ def malay_5sen(x):
 def login():
     s = requests.Session()
     r = s.get(LOGIN, timeout=60)
-    r = s.post(LOGIN, data={"__EVENTTARGET": "Login1$Login", "__EVENTARGUMENT": "",
+    s.post(LOGIN, data={"__EVENTTARGET": "Login1$Login", "__EVENTARGUMENT": "",
                          "__VIEWSTATE": hidden(r.text, "VIEWSTATE"),
                          "Login1$UserName": USER, "Login1$Password": PW}, timeout=60)
-    if "Dashboard" not in r.url:
-        raise RuntimeError(f"LOGIN FAILED -> {r.url} body[:300]={r.text[:300]!r}")
     return s
 
 def pull_prices(s):
@@ -74,9 +72,8 @@ def pull_prices(s):
             "ctl00$cphBody$gdvFormula$ctl08$ddlValue": "%",
             "ctl00$cphBody$gdvFormula$ctl09$ddlValue": "Price1"}
     r = s.post(ACT_PRICE, data=form, timeout=600)
-    ct = r.headers.get("content-type", "")
-    if "spreadsheet" not in ct and "octet-stream" not in ct:
-        raise RuntimeError(f"M002 export failed: {r.status_code} {ct}; final_url={r.url}; body[:300]={r.text[:300]!r}")
+    if "spreadsheet" not in r.headers.get("content-type", ""):
+        raise RuntimeError(f"M002 export failed: {r.status_code} {r.headers.get('content-type')}")
     wb = openpyxl.load_workbook(io.BytesIO(r.content), read_only=True)
     prices = {}
     for row in wb.active.iter_rows(values_only=True):
@@ -160,8 +157,11 @@ def main():
     # publish to GitHub Pages repo (best-effort; local JSON already updated)
     try:
         import subprocess
-        subprocess.run(["git", "pull", "--rebase", "--autostash", "origin", "main"], cwd=HERE,
-                       check=True, capture_output=True, timeout=120)
+        try:  # pull may fail on detached HEAD (Actions checkout) — that's OK
+            subprocess.run(["git", "pull", "--rebase", "--autostash", "origin", "main"], cwd=HERE,
+                           check=True, capture_output=True, timeout=120)
+        except Exception:
+            pass
         subprocess.run(["git", "add", "items_qbm_scm.json"], cwd=HERE, check=True,
                        capture_output=True, timeout=60)
         r = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=HERE, capture_output=True)
@@ -169,7 +169,7 @@ def main():
             subprocess.run(["git", "-c", "user.name=price-bot", "-c", "user.email=bot@local",
                             "commit", "-m", f"data refresh {payload['generated_at']} ({len(items)} items)"],
                            cwd=HERE, check=True, capture_output=True, timeout=60)
-            subprocess.run(["git", "push", "origin", "HEAD:main"], cwd=HERE, check=True,
+            subprocess.run(["git", "push", "origin", "HEAD"], cwd=HERE, check=True,
                            capture_output=True, timeout=120)
     except Exception as ge:
         with open(os.path.join(HERE, "update.log"), "a") as lg:

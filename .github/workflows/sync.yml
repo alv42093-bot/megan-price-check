@@ -8,6 +8,8 @@ jobs:
     runs-on: [self-hosted, ofpc]
     steps:
       - uses: actions/checkout@v4
+      - name: Ensure deps
+        run: python -m pip install --quiet requests openpyxl
       - name: Run updater (Malaysian IP, local creds+modules)
         run: python updater.py
         env:
