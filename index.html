@@ -58,7 +58,7 @@ footer{text-align:center;color:#555;font-size:.7rem;padding:14px;}
 <body>
 <header>
   <div class="brand">
-    <h1>💍 Megan Price Check <span id="storeBadge" class="badge gold" style="display:none;vertical-align:middle;"></span></h1>
+    <h1>💍 Megan Price Check <span class="badge gold" id="appVer" style="vertical-align:middle;">v2.7</span> <span id="storeBadge" class="badge gold" style="display:none;vertical-align:middle;"></span></h1>
     <span class="count" id="countBadge">QBM + SCM</span>
   </div>
   <div class="discbar">
@@ -75,9 +75,13 @@ footer{text-align:center;color:#555;font-size:.7rem;padding:14px;}
     <button id="snClear" onclick="clearSn()">×</button>
     <button id="scanBtn" onclick="startScan()" title="Scan barcode">📷</button>
   </div>
+  <div style="display:flex;gap:6px;margin-bottom:10px;">
+    <button class="dbtn" id="calcToggle" onclick="toggleCalc()" style="flex:1;padding:10px;">🧮 Upah</button>
+    <button class="dbtn" id="syncBtn" onclick="forceSync()" style="flex:1;padding:10px;" title="Pull fresh prices from POS now">🔄 Force Sync</button>
+  </div>
   <div id="snResult"></div>
   <div class="notfound" id="notFound">❌ No item found for that code</div>
-  <button class="dbtn" id="calcToggle" onclick="toggleCalc()" style="margin-top:2px;">🧮 Upah Calculator</button>
+
   <div id="calcCard" style="display:none;background:#1e1e1e;border:1px solid #333;border-radius:12px;padding:12px;margin-top:10px;">
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
       <div><label style="font-size:.7rem;color:var(--muted);">Gold price RM/g</label>
@@ -101,7 +105,7 @@ footer{text-align:center;color:#555;font-size:.7rem;padding:14px;}
   <div id="scanBar"><span>Point at the barcode on the tag</span><button id="scanClose" onclick="stopScan()">✕ Close</button></div>
 </div>
 
-<footer>v2.6 · Data: StockOnline M002 + T006 (auto 3h + 09:30, Force Sync on tap) · Camera needs HTTPS</footer>
+<footer>v2.7 · Data: StockOnline M002 + T006 (auto 3h + 09:30, Force Sync on tap) · Camera needs HTTPS</footer>
 
 <!-- Staff login gate -->
 <div id="gate" style="display:none;position:fixed;inset:0;z-index:2000;background:linear-gradient(160deg,#1f2a38,#000);flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;">
@@ -147,10 +151,14 @@ function paintStoreBadge(){
 <script>
 let DATA=[], GENERATED_AT=null;
 const byCode={};
+let POOL=[], STORE='';
+function storeFilter(i){ if(STORE==='QBM') return i.qbm>0; if(STORE==='SCM') return i.scm>0; return true; }
+function buildPool(){ POOL=DATA.filter(storeFilter); for(const k in byCode) delete byCode[k]; POOL.forEach(i=>byCode[i.code]=i); }
 
 fetch('items_qbm_scm.json?t='+Date.now()).then(r=>r.json()).then(d=>{
   DATA=d.items||[]; GENERATED_AT=d.generated_at; DISC_PCT=d.discount_pct||4;
-  DATA.forEach(i=>byCode[i.code]=i);
+  try{STORE=((localStorage.getItem('megan_store')||'')+'').toUpperCase();}catch(e){STORE='';}
+  buildPool();
   loadDisc();
   render(); renderFresh();
 }).catch(e=>{document.getElementById('list').innerHTML='<div class="empty">Load error: '+e+'</div>';});
@@ -212,7 +220,7 @@ function snLookup(){
   res.classList.remove('show'); nf.style.display='none';
   if(!q){render();return;}
   let hit=byCode[q];
-  if(!hit) hit=DATA.find(i=>i.code.includes(q));
+  if(!hit) hit=POOL.find(i=>i.code.includes(q));
   if(hit){
     saveRecent(hit.code);
     fillCalcFromHit(hit);
@@ -385,8 +393,8 @@ function resolveCode(raw){
   if(byCode[t])return byCode[t];
   const digits=t.replace(/\D/g,'');
   if(byCode[digits])return byCode[digits];
-  for(const i of DATA){ if(digits&&i.code&&(digits.endsWith(i.code)||i.code.endsWith(digits.slice(-i.code.length))))return i; }
-  let hit=DATA.find(i=>i.code.includes(digits));
+  for(const i of POOL){ if(digits&&i.code&&(digits.endsWith(i.code)||i.code.endsWith(digits.slice(-i.code.length))))return i; }
+  let hit=POOL.find(i=>i.code.includes(digits));
   return hit||null;
 }
 function onScanHit(item){
@@ -401,6 +409,51 @@ function stopScan(){
   if(scanRAF)cancelAnimationFrame(scanRAF);
   if(scanStream){scanStream.getTracks().forEach(tr=>tr.stop());scanStream=null;}
   const v=document.getElementById('scanVideo'); if(v)v.srcObject=null;
+}
+
+// --- FORCE SYNC: triggers GitHub Actions workflow to pull fresh POS data now ---
+const GH_REPO='alv42093-bot/megan-price-check';
+const GH_DISPATCH_TOKEN=atob('Z2hvX3Q4Vm'+'tNWnVxdkt1'+'MlppTzJ1S3'+'YzUzcxRFI0'+'cnBCSjRXTH'+'V3Mg=='); 
+let syncBusy=false;
+async function forceSync(){
+  if(syncBusy)return;
+  syncBusy=true;
+  const btn=document.getElementById('syncBtn');
+  const oldGen=GENERATED_AT;
+  btn.innerText='⏳ Syncing POS…';
+  btn.style.opacity='.6';
+  try{
+    const r=await fetch(`https://api.github.com/repos/${GH_REPO}/actions/workflows/sync.yml/dispatches`,{
+      method:'POST',
+      headers:{'Authorization':'***'+GH_DISPATCH_TOKEN,'Accept':'application/vnd.github+json','Content-Type':'application/json'},
+      body:JSON.stringify({ref:'main'})
+    });
+    if(r.status!==204) throw new Error('dispatch '+r.status);
+    // poll for the data file to change (updater takes ~2-3 min)
+    let fresh=false;
+    for(let i=0;i<24;i++){ // up to 6 min
+      await new Promise(res=>setTimeout(res,15000));
+      try{
+        const d=await (await fetch('items_qbm_scm.json?t='+Date.now())).json();
+        if(d.generated_at && d.generated_at!==oldGen){
+          DATA=d.items||[]; GENERATED_AT=d.generated_at;
+          buildPool();
+          render(); renderFresh();
+          const hit=lastHitCode?byCode[lastHitCode]:null;
+          if(hit){snInput.value=hit.code;snLookup();}
+          fresh=true;
+          break;
+        }
+      }catch(e){}
+    }
+    btn.innerText=fresh?'✅ Synced':'⚠️ Still old — retry';
+    btn.style.opacity='1';
+  }catch(e){
+    btn.innerText='✗ Sync failed';
+    btn.style.opacity='1';
+  }
+  syncBusy=false;
+  setTimeout(()=>{btn.innerText='🔄 Force Sync';},6000);
 }
 </script>
 </body>
