@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Megan Price Check — QBM + SCM</title>
+<style>
+:root{--gold:#d4af37;--dark:#141414;--card:#222;--text:#fff;--muted:#999;--green:#2ecc71;--red:#e74c3c;}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+body{background:var(--dark);color:var(--text);padding-bottom:20px;}
+header{background:linear-gradient(135deg,#1f2a38,#000);padding:16px;position:sticky;top:0;z-index:100;border-bottom:1px solid var(--gold);box-shadow:0 4px 14px rgba(0,0,0,.6);}
+.brand{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+h1{font-size:1.05rem;color:var(--gold);letter-spacing:1px;text-transform:uppercase;}
+.count{font-size:.75rem;color:var(--muted);}
+.discbar{display:flex;justify-content:space-between;align-items:center;font-size:.75rem;color:var(--gold);background:rgba(212,175,55,.1);border:1px solid rgba(212,175,55,.35);border-radius:8px;padding:6px 10px;margin-bottom:10px;gap:8px;}
+.dbtns{display:flex;gap:5px;align-items:center;flex-wrap:wrap;}
+.dbtn{background:#2c2c2c;border:1px solid #444;color:#ccc;border-radius:14px;padding:4px 10px;font-size:.75rem;cursor:pointer;white-space:nowrap;}
+.dbtn.active{background:var(--gold);color:#000;border-color:var(--gold);font-weight:700;}
+#discCustom{width:46px;background:#1c1c1c;border:1px solid #444;color:var(--gold);border-radius:8px;padding:4px 6px;font-size:.75rem;}
+.sn-box{position:relative;margin-bottom:10px;}
+#snInput{width:100%;padding:16px 96px 16px 16px;border-radius:12px;border:2px solid var(--gold);background:#1c1c1c;color:#fff;font-size:18px;letter-spacing:1px;}
+#snInput:focus{outline:none;box-shadow:0 0 0 3px rgba(212,175,55,.25);}
+#snClear{position:absolute;right:48px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;padding:8px;}
+#scanBtn{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:var(--gold);border:none;border-radius:9px;font-size:20px;cursor:pointer;padding:7px 10px;}
+#scanModal{display:none;position:fixed;inset:0;z-index:999;background:#000;flex-direction:column;}
+#scanModal.show{display:flex;}
+#scanVideo{width:100%;flex:1;object-fit:cover;background:#000;}
+#scanOverlay{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:75%;max-width:320px;height:120px;border:3px solid var(--gold);border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.45);pointer-events:none;}
+#scanBar{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:#111;}
+#scanBar span{color:#ccc;font-size:.85rem;}
+#scanClose{background:var(--gold);color:#000;border:none;border-radius:10px;padding:10px 22px;font-weight:700;font-size:1rem;cursor:pointer;}
+#scanErr{color:var(--red);font-size:.8rem;padding:0 18px 12px;display:none;}
+#snResult{display:none;background:linear-gradient(135deg,#2a2416,#1a1a1a);border:1px solid var(--gold);border-radius:12px;padding:14px 16px;margin-bottom:10px;}
+#snResult.show{display:block;}
+#snResult .r-name{font-size:.95rem;margin-bottom:6px;line-height:1.35;}
+#snResult .r-price{font-size:1.9rem;font-weight:800;color:var(--gold);}
+#snResult .r-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.notfound{color:var(--red);font-size:.9rem;margin-top:4px;display:none;}
+.badge{background:#333;padding:3px 9px;border-radius:5px;font-size:.75rem;color:#bbb;}
+.badge.qbm{background:rgba(46,204,113,.15);color:var(--green);}
+.badge.scm{background:rgba(52,152,219,.15);color:#5dade2;}
+.badge.out{background:rgba(231,76,60,.15);color:var(--red);}
+.badge.gold{background:rgba(212,175,55,.15);color:var(--gold);}
+.list{padding:14px;}
+.card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:10px;border-left:4px solid transparent;}
+.card.instock{border-left-color:var(--gold);}
+.c-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;}
+.c-name{font-size:.95rem;line-height:1.35;flex:1;}
+.c-price{color:var(--gold);font-weight:800;font-size:1.15rem;white-space:nowrap;text-align:right;}
+.c-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+.empty{text-align:center;padding:50px 20px;color:var(--muted);}
+footer{text-align:center;color:#555;font-size:.7rem;padding:14px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>💍 Megan Price Check <span id="storeBadge" class="badge gold" style="display:none;vertical-align:middle;"></span></h1>
+    <span class="count" id="countBadge">QBM + SCM</span>
+  </div>
+  <div class="discbar">
+    <span class="dbtns" id="discBtns">
+      <button class="dbtn" data-d="0" onclick="setDisc(this)">OFF</button>
+      <button class="dbtn" data-d="4" onclick="setDisc(this)">4%</button>
+      <button class="dbtn" data-d="5" onclick="setDisc(this)">5%</button>
+      <input type="number" id="discCustom" min="0" max="90" step="1" placeholder="%" onchange="setDiscCustom(this)" title="Custom discount %">
+    </span>
+    <span id="fresh"></span>
+  </div>
+  <div class="sn-box">
+    <input type="text" id="snInput" placeholder="Scan / type product SN…" inputmode="search" autocomplete="off">
+    <button id="snClear" onclick="clearSn()">×</button>
+    <button id="scanBtn" onclick="startScan()" title="Scan barcode">📷</button>
+  </div>
+  <div id="snResult"></div>
+  <div class="notfound" id="notFound">❌ No item found for that code</div>
+  <button class="dbtn" id="calcToggle" onclick="toggleCalc()" style="margin-top:2px;">🧮 Upah Calculator</button>
+  <div id="calcCard" style="display:none;background:#1e1e1e;border:1px solid #333;border-radius:12px;padding:12px;margin-top:10px;">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+      <div><label style="font-size:.7rem;color:var(--muted);">Gold price RM/g</label>
+        <input type="number" inputmode="decimal" id="cGold" style="width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#141414;color:var(--gold);font-size:16px;" oninput="calcUpah()"></div>
+      <div><label style="font-size:.7rem;color:var(--muted);">Weight gm</label>
+        <input type="number" inputmode="decimal" id="cWeight" style="width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#141414;color:#fff;font-size:16px;" oninput="calcUpah()"></div>
+      <div><label style="font-size:.7rem;color:var(--muted);">Sell price RM</label>
+        <input type="number" inputmode="decimal" id="cSell" style="width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#141414;color:#fff;font-size:16px;" oninput="calcUpah()"></div>
+    </div>
+    <div id="calcOut" style="margin-top:10px;font-size:.85rem;color:#ccc;line-height:1.7;"></div>
+    <div style="font-size:.68rem;color:#666;margin-top:6px;">Tip: check an SN first — weight &amp; sell price fill automatically. 5-sen rounding applied.</div>
+  </div>
+</header>
+
+<div class="list" id="list"><div class="empty">Loading…</div></div>
+
+<div id="scanModal">
+  <video id="scanVideo" playsinline muted></video>
+  <div id="scanOverlay"></div>
+  <div id="scanErr"></div>
+  <div id="scanBar"><span>Point at the barcode on the tag</span><button id="scanClose" onclick="stopScan()">✕ Close</button></div>
+</div>
+
+<footer>Data: StockOnline M002 + T006 (auto-refresh 3h) · Camera needs HTTPS (:9443/:9444)</footer>
+
+<!-- Staff login gate -->
+<div id="gate" style="display:none;position:fixed;inset:0;z-index:2000;background:linear-gradient(160deg,#1f2a38,#000);flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;">
+  <div style="font-size:2rem;">💍</div>
+  <div style="color:var(--gold);font-size:1.2rem;font-weight:700;letter-spacing:1px;">MEGAN PRICE CHECK</div>
+  <div style="color:#999;font-size:.8rem;">Enter your store PIN</div>
+  <input type="text" id="pinInput" inputmode="text" autocapitalize="characters" autocomplete="off"
+    style="width:200px;text-align:center;font-size:22px;letter-spacing:8px;padding:12px;border-radius:12px;border:2px solid var(--gold);background:#1c1c1c;color:#fff;"
+    placeholder="QBM / SCM" onkeydown="if(event.key==='Enter')checkPin()">
+  <button onclick="checkPin()" style="background:var(--gold);color:#000;border:none;border-radius:10px;padding:12px 34px;font-weight:700;font-size:1rem;cursor:pointer;">Unlock</button>
+  <div id="pinErr" style="color:var(--red);font-size:.85rem;min-height:18px;"></div>
+</div>
+
+<script>
+const STAFF_PINS=['QBM','SCM'];
+(function(){
+  let ok=false;try{ok=localStorage.getItem('megan_pin_ok')==='1';}catch(e){}
+  if(!ok){
+    const g=document.getElementById('gate');
+    g.style.display='flex';
+    document.body.style.overflow='hidden';
+  } else { paintStoreBadge(); }
+})();
+function checkPin(){
+  const v=document.getElementById('pinInput').value.trim().toUpperCase();
+  if(STAFF_PINS.includes(v)){
+    try{localStorage.setItem('megan_pin_ok','1');localStorage.setItem('megan_store',v);}catch(e){}
+    document.getElementById('gate').style.display='none';
+    document.body.style.overflow='';
+    paintStoreBadge();
+  }else{
+    document.getElementById('pinErr').innerText='Wrong PIN — use your store code (QBM or SCM)';
+    document.getElementById('pinInput').value='';
+  }
+}
+function paintStoreBadge(){
+  let st='';try{st=localStorage.getItem('megan_store')||'';}catch(e){}
+  const el=document.getElementById('storeBadge');
+  if(el&&st){el.innerText=st;el.style.display='inline-block';}
+}
+</script>
+
+<script>
+let DATA=[], GENERATED_AT=null;
+const byCode={};
+
+fetch('items_qbm_scm.json?t='+Date.now()).then(r=>r.json()).then(d=>{
+  DATA=d.items||[]; GENERATED_AT=d.generated_at; DISC_PCT=d.discount_pct||4;
+  DATA.forEach(i=>byCode[i.code]=i);
+  loadDisc();
+  render(); renderFresh();
+}).catch(e=>{document.getElementById('list').innerHTML='<div class="empty">Load error: '+e+'</div>';});
+
+function renderFresh(){
+  const el=document.getElementById('fresh');
+  if(!GENERATED_AT){el.innerText='';return;}
+  const ageH=(Date.now()-new Date(GENERATED_AT).getTime())/36e5;
+  const t=new Date(GENERATED_AT).toLocaleTimeString('en-MY',{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',minute:'2-digit'});
+  const d=new Date(GENERATED_AT).toLocaleDateString('en-MY',{timeZone:'Asia/Kuala_Lumpur',day:'2-digit',month:'2-digit'});
+  el.innerText = ageH>3 ? `⚠️ stale ${ageH.toFixed(1)}h` : `✓ ${d} ${t}`;
+  el.style.color = ageH>3 ? 'var(--red)' : 'var(--muted)';
+}
+setInterval(renderFresh, 60000);
+
+// --- DISCOUNT TRIGGER: preset/custom %, stored per-browser ---
+const DKEY='megan_disc_pct';
+let DISC_PCT=4; // default; overridden by stored value or JSON
+function loadDisc(){
+  try{const v=localStorage.getItem(DKEY); if(v!==null) DISC_PCT=parseFloat(v)||0;}catch(e){}
+  paintDiscBtns();
+}
+function saveDisc(){try{localStorage.setItem(DKEY,String(DISC_PCT));}catch(e){}}
+function paintDiscBtns(){
+  document.querySelectorAll('.dbtn').forEach(b=>b.classList.toggle('active', parseFloat(b.dataset.d)===DISC_PCT));
+  const inp=document.getElementById('discCustom');
+  if(inp && ![0,4,5].includes(DISC_PCT)) inp.value=DISC_PCT; else if(inp) inp.value='';
+}
+function applyDisc(){
+  paintDiscBtns(); saveDisc();
+  if(snInput.value.trim()) snLookup(); else render();
+}
+function setDisc(el){ DISC_PCT=parseFloat(el.dataset.d)||0; applyDisc(); }
+function setDiscCustom(inp){
+  let v=parseFloat(inp.value);
+  if(isNaN(v)||v<0)v=0; if(v>90)v=90;
+  DISC_PCT=v; applyDisc();
+}
+
+// --- AUTO DISCOUNT math: % off, Malaysia 5-sen rounding (nearest 5 sen) ---
+function my5sen(x){
+  let c=Math.round(x*100), r=c%5;
+  if(r) c += (r<=2 ? -r : (5-r));
+  return c/100;
+}
+function discPrice(i){
+  if(i.price==null) return null;
+  return DISC_PCT>0 ? my5sen(i.price*(100-DISC_PCT)/100) : i.price;
+}
+function fmt(n){return n==null?'—':Number(n).toLocaleString('en-MY',{minimumFractionDigits:2});}
+
+const snInput=document.getElementById('snInput');
+let t=null;
+snInput.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(snLookup,120);});
+
+function snLookup(){
+  const q=snInput.value.trim();
+  const res=document.getElementById('snResult'), nf=document.getElementById('notFound');
+  res.classList.remove('show'); nf.style.display='none';
+  if(!q){render();return;}
+  let hit=byCode[q];
+  if(!hit) hit=DATA.find(i=>i.code.includes(q));
+  if(hit){
+    saveRecent(hit.code);
+    fillCalcFromHit(hit);
+    lastHitCode=hit.code;
+    const dp=discPrice(hit);
+    res.innerHTML=`
+      <div class="r-name">${hit.name}</div>
+      <div class="r-price">RM${fmt(dp)}</div>
+      ${DISC_PCT>0?`<div style="font-size:.78rem;color:#999;margin-top:2px;">List RM${fmt(hit.price)} · −${DISC_PCT}%</div>`:`<div style="font-size:.78rem;color:#999;margin-top:2px;">List price</div>`}
+      <div id="upahRow" style="font-size:.8rem;margin-top:4px;"></div>
+      <div class="r-meta">
+        <span class="badge gold">SN ${hit.code}</span>
+        ${hit.gm?`<span class="badge">${hit.gm} gm</span>`:''}
+        ${hit.qbm===0&&hit.scm===0?'<span class="badge out">No stock</span>':''}
+      </div>`;
+    res.classList.add('show');
+    updateResultUpah();
+  } else {
+    nf.style.display='block';
+    render();
+  }
+}
+function clearSn(){snInput.value='';snLookup();snInput.focus();}
+
+// --- Recent-checked history: browser localStorage only, max 30 ---
+const RKEY='megan_recent_sn', RMAX=30;
+function getRecent(){try{return JSON.parse(localStorage.getItem(RKEY))||[];}catch(e){return[];}}
+function saveRecent(code){
+  let r=getRecent().filter(c=>c!==code);
+  r.unshift(code); r=r.slice(0,RMAX);
+  try{localStorage.setItem(RKEY,JSON.stringify(r));}catch(e){}
+  render();
+}
+function clearRecent(){localStorage.removeItem(RKEY);render();}
+
+function render(){
+  const list=document.getElementById('list');
+  const recent=getRecent();
+  const items=recent.map(c=>byCode[c]).filter(Boolean);
+  document.getElementById('countBadge').innerText=items.length+' checked';
+  if(!items.length){
+    list.innerHTML='<div class="empty">📷 Scan or type a product SN above.<br>The last 30 checked items will appear here.</div>';
+    return;
+  }
+  list.innerHTML=items.map(i=>{
+    const instock=i.qbm>0||i.scm>0;
+    const dp=discPrice(i);
+    return `<div class="card ${instock?'instock':''}" onclick="jump('${i.code}')">
+      <div class="c-top">
+        <div class="c-name">${i.name}</div>
+        <div class="c-price">RM${fmt(dp)}${dp<i.price?`<br><span style="font-size:.7rem;color:#888;text-decoration:line-through;font-weight:400;">RM${fmt(i.price)}</span>`:''}</div>
+      </div>
+      <div class="c-tags">
+        <span class="badge gold">${i.code}</span>
+        ${i.gm?`<span class="badge">${i.gm}gm</span>`:''}
+        ${!instock?'<span class="badge out">No stock</span>':''}
+      </div></div>`;
+  }).join('') + `<div class="empty" style="padding:10px;"><button class="badge" onclick="clearRecent()" style="font-size:.8rem;cursor:pointer;">🗑 Clear history</button></div>`;
+}
+function jump(code){snInput.value=code;snLookup();window.scrollTo({top:0,behavior:'smooth'});}
+
+// --- Upah calculator (workmanship) ---
+const GKEY='megan_gold_price';
+let lastHitCode=null;
+function updateResultUpah(){
+  const row=document.getElementById('upahRow');
+  if(!row)return;
+  const i=lastHitCode?byCode[lastHitCode]:null;
+  const goldEl=document.getElementById('cGold');
+  let gold=parseFloat(goldEl?goldEl.value:null);
+  if(isNaN(gold)){try{gold=parseFloat(localStorage.getItem(GKEY))||0;}catch(e){gold=0;}}
+  gold=gold||0;
+  if(!i||!i.gm||gold<=0){row.innerHTML='';return;}
+  const dp=discPrice(i);
+  const up=my5sen(dp-gold*i.gm);
+  row.innerHTML=`Upah (gold @ RM${fmt(gold)}/g): <b style="color:${up<0?'var(--red)':'var(--green)'}">${up<0?'−':''}RM${fmt(Math.abs(up))}</b>`;
+}
+function toggleCalc(){
+  const c=document.getElementById('calcCard');
+  const open=c.style.display==='none';
+  c.style.display=open?'block':'none';
+  document.getElementById('calcToggle').classList.toggle('active',open);
+  if(open){
+    try{const g=localStorage.getItem(GKEY); if(g)document.getElementById('cGold').value=g;}catch(e){}
+    calcUpah();
+  }
+}
+function calcUpah(){
+  const gold=parseFloat(document.getElementById('cGold').value)||0;
+  const wt=parseFloat(document.getElementById('cWeight').value)||0;
+  const sell=parseFloat(document.getElementById('cSell').value)||0;
+  const out=document.getElementById('calcOut');
+  try{localStorage.setItem(GKEY,String(gold||''));}catch(e){}
+  updateResultUpah();
+  if(gold<=0||wt<=0||sell<=0){out.innerHTML='<span style="color:#666;">Fill gold price, weight and sell price…</span>';return;}
+  const goldVal=my5sen(gold*wt);
+  const upah=my5sen(sell-goldVal);
+  const perG=my5sen(sell/wt);
+  const upahPct=sell>0?(upah/sell*100):0;
+  const neg=upah<0;
+  out.innerHTML=`
+    Gold value: <b style="color:#fff;">RM${fmt(goldVal)}</b> &nbsp;·&nbsp; per-gm eff: <b style="color:#fff;">RM${fmt(perG)}/g</b><br>
+    Upah (workmanship): <b style="color:${neg?'var(--red)':'var(--gold)'};font-size:1.05rem;">${neg?'−':''}RM${fmt(Math.abs(upah))}</b>
+    <span style="color:#888;font-size:.78rem;">(${upahPct.toFixed(1)}% of sell)</span>`;
+}
+function fillCalcFromHit(i){
+  if(!i)return;
+  const c=document.getElementById('calcCard');
+  if(c.style.display!=='none'){
+    if(i.gm)document.getElementById('cWeight').value=i.gm;
+    const dp=discPrice(i); if(dp!=null)document.getElementById('cSell').value=dp.toFixed(2);
+    calcUpah();
+  }
+}
+
+// --- Barcode scanner (camera) ---
+let scanStream=null, scanRAF=null, detector=null;
+async function startScan(){
+  const modal=document.getElementById('scanModal'), video=document.getElementById('scanVideo'), err=document.getElementById('scanErr');
+  err.style.display='none';
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    err.innerText='Camera blocked on this link. Open the HTTPS link (:9443 or :9444) or type the SN.';err.style.display='block';return;
+  }
+  modal.classList.add('show');
+  try{
+    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    video.srcObject=scanStream;
+    await video.play();
+  }catch(e){
+    err.innerText='Camera blocked: '+e.message;err.style.display='block';return;
+  }
+  if('BarcodeDetector' in window){
+    try{detector=new BarcodeDetector({formats:['ean_13','ean_8','code_128','code_39','code_93','upc_a','upc_e','itf','codabar','qr_code']});}catch(e){detector=null;}
+  } else {
+    try{
+      const zx=await import('./zxing-browser.esm.js');
+      const br=new zx.BrowserMultiFormatReader();
+      const loop=()=>{
+        if(!document.getElementById('scanModal').classList.contains('show'))return;
+        if(!video.videoWidth){setTimeout(loop,300);return;}
+        br.decodeOnceFromVideoElement(video).then(res=>{
+          const hit=resolveCode(res.getText());
+          if(hit){onScanHit(hit);}else setTimeout(loop,120);
+        }).catch(()=>setTimeout(loop,300));
+      };
+      loop();
+      return;
+    }catch(e){
+      err.innerText='Scanner library failed to load — please type the SN under the barcode.';err.style.display='block';
+    }
+  }
+  tickScan(video, err);
+}
+async function tickScan(video,err){
+  if(!document.getElementById('scanModal').classList.contains('show'))return;
+  try{
+    let texts=[];
+    if(detector){ texts=(await detector.detect(video)).map(b=>b.rawValue); }
+    else{ err.innerText='Auto-detect unsupported here — type the number under the barcode.';err.style.display='block'; }
+    for(const tx of texts){
+      const hit=resolveCode(tx);
+      if(hit){ onScanHit(hit); return; }
+    }
+  }catch(e){}
+  scanRAF=requestAnimationFrame(()=>tickScan(video,err));
+}
+function resolveCode(raw){
+  if(!raw)return null;
+  const t=raw.trim();
+  if(byCode[t])return byCode[t];
+  const digits=t.replace(/\D/g,'');
+  if(byCode[digits])return byCode[digits];
+  for(const i of DATA){ if(digits&&i.code&&(digits.endsWith(i.code)||i.code.endsWith(digits.slice(-i.code.length))))return i; }
+  let hit=DATA.find(i=>i.code.includes(digits));
+  return hit||null;
+}
+function onScanHit(item){
+  stopScan();
+  snInput.value=item.code;
+  snLookup();
+  if(navigator.vibrate)navigator.vibrate(60);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function stopScan(){
+  document.getElementById('scanModal').classList.remove('show');
+  if(scanRAF)cancelAnimationFrame(scanRAF);
+  if(scanStream){scanStream.getTracks().forEach(tr=>tr.stop());scanStream=null;}
+  const v=document.getElementById('scanVideo'); if(v)v.srcObject=null;
+}
+</script>
+</body>
+</html>

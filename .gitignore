@@ -1,0 +1,7 @@
+# local-only secrets & logs (never publish)
+cert.pem
+key.pem
+update.log
+so_credentials.json
+*.tmp
+.DS_Store
