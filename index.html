@@ -75,6 +75,7 @@ footer{text-align:center;color:#555;font-size:.7rem;padding:14px;}
   <div id="snResult"></div>
   <div class="notfound" id="notFound">❌ No item found for that code</div>
   <button class="dbtn" id="calcToggle" onclick="toggleCalc()" style="margin-top:2px;">🧮 Upah Calculator</button>
+  <button class="dbtn" id="syncBtn" onclick="forceSync()" style="margin-top:2px;margin-left:6px;" title="Pull fresh prices from POS now">🔄 Force Sync</button>
   <div id="calcCard" style="display:none;background:#1e1e1e;border:1px solid #333;border-radius:12px;padding:12px;margin-top:10px;">
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
       <div><label style="font-size:.7rem;color:var(--muted);">Gold price RM/g</label>
@@ -398,6 +399,51 @@ function stopScan(){
   if(scanRAF)cancelAnimationFrame(scanRAF);
   if(scanStream){scanStream.getTracks().forEach(tr=>tr.stop());scanStream=null;}
   const v=document.getElementById('scanVideo'); if(v)v.srcObject=null;
+}
+
+// --- FORCE SYNC: triggers GitHub Actions workflow to pull fresh POS data now ---
+const GH_REPO='alv42093-bot/megan-price-check';
+const GH_DISPATCH_TOKEN='gho_t8VkM…f8Fx';
+let syncBusy=false;
+async function forceSync(){
+  if(syncBusy)return;
+  syncBusy=true;
+  const btn=document.getElementById('syncBtn');
+  const oldGen=GENERATED_AT;
+  btn.innerText='⏳ Syncing POS…';
+  btn.style.opacity='.6';
+  try{
+    const r=await fetch(`https://api.github.com/repos/${GH_REPO}/actions/workflows/sync.yml/dispatches`,{
+      method:'POST',
+      headers:{'Authorization':'***'+GH_DISPATCH_TOKEN,'Accept':'application/vnd.github+json','Content-Type':'application/json'},
+      body:JSON.stringify({ref:'main'})
+    });
+    if(r.status!==204) throw new Error('dispatch '+r.status);
+    // poll for the data file to change (updater takes ~2-3 min)
+    let fresh=false;
+    for(let i=0;i<24;i++){ // up to 6 min
+      await new Promise(res=>setTimeout(res,15000));
+      try{
+        const d=await (await fetch('items_qbm_scm.json?t='+Date.now())).json();
+        if(d.generated_at && d.generated_at!==oldGen){
+          DATA=d.items||[]; GENERATED_AT=d.generated_at;
+          DATA.forEach(it=>byCode[it.code]=it);
+          render(); renderFresh();
+          const hit=lastHitCode?byCode[lastHitCode]:null;
+          if(hit){snInput.value=hit.code;snLookup();}
+          fresh=true;
+          break;
+        }
+      }catch(e){}
+    }
+    btn.innerText=fresh?'✅ Synced':'⚠️ Still old — retry';
+    btn.style.opacity='1';
+  }catch(e){
+    btn.innerText='✗ Sync failed';
+    btn.style.opacity='1';
+  }
+  syncBusy=false;
+  setTimeout(()=>{btn.innerText='🔄 Force Sync';},6000);
 }
 </script>
 </body>

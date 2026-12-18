@@ -166,7 +166,7 @@ def main():
             subprocess.run(["git", "-c", "user.name=price-bot", "-c", "user.email=bot@local",
                             "commit", "-m", f"data refresh {payload['generated_at']} ({len(items)} items)"],
                            cwd=HERE, check=True, capture_output=True, timeout=60)
-            subprocess.run(["git", "push", "origin", "HEAD"], cwd=HERE, check=True,
+            subprocess.run(["git", "push", "origin", "HEAD:main"], cwd=HERE, check=True,
                            capture_output=True, timeout=120)
     except Exception as ge:
         with open(os.path.join(HERE, "update.log"), "a") as lg:
