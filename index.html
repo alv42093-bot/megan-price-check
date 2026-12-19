@@ -349,7 +349,7 @@ async function startScan(){
   }
   modal.classList.add('show');
   try{
-    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}});
     video.srcObject=scanStream;
     await video.play();
   }catch(e){
@@ -361,13 +361,38 @@ async function startScan(){
     try{
       const zx=await import('./zxing-browser.esm.js');
       const br=new zx.BrowserMultiFormatReader();
+      // restrict to retail formats (skips heavy PDF417/DataMatrix/Aztec passes)
+      try{
+        const BF=zx.BarcodeFormat;
+        const hints=new Map();
+        hints.set(2,[BF.EAN_13,BF.EAN_8,BF.CODE_128,BF.CODE_39,BF.CODE_93,BF.UPC_A,BF.UPC_E,BF.ITF,BF.QR_CODE]); // 2 = DecodeHintType.POSSIBLE_FORMATS (vendored numeric enum)
+        if(br.setHints)br.setHints(hints);
+      }catch(e){}
+      // decode only the centre ROI band on a downscaled canvas — much cheaper per frame on iPhone
+      const cv=document.createElement('canvas');
+      const cx=cv.getContext('2d',{willReadFrequently:true});
+      let miss=0;
+      const ok=(res)=>{
+        const hit=resolveCode(res&&res.getText?res.getText():res);
+        if(hit){onScanHit(hit);}else{miss++;setTimeout(loop,50);}
+      };
+      const next=()=>{miss++;setTimeout(loop,80);};
       const loop=()=>{
         if(!document.getElementById('scanModal').classList.contains('show'))return;
-        if(!video.videoWidth){setTimeout(loop,300);return;}
-        br.decodeOnceFromVideoElement(video).then(res=>{
-          const hit=resolveCode(res.getText());
-          if(hit){onScanHit(hit);}else setTimeout(loop,120);
-        }).catch(()=>setTimeout(loop,300));
+        if(!video.videoWidth){setTimeout(loop,250);return;}
+        try{
+          if(miss>0&&miss%8===0){
+            br.decodeOnceFromVideoElement(video).then(ok).catch(next); // periodic full-frame sweep catches edge cases
+            return;
+          }
+          const vw=video.videoWidth,vh=video.videoHeight;
+          const sw=Math.round(vw*0.86),sh=Math.round(vh*0.55);
+          const sx=Math.round((vw-sw)/2),sy=Math.round((vh-sh)/2);
+          const dw=Math.min(sw,800),dh=Math.max(1,Math.round(sh*dw/sw));
+          cv.width=dw;cv.height=dh;
+          cx.drawImage(video,sx,sy,sw,sh,0,0,dw,dh);
+          br.decodeFromCanvas(cv).then(ok).catch(next);
+        }catch(e){next();}
       };
       loop();
       return;
