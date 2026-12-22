@@ -1,0 +1,22 @@
+name: Megan Diag (OF)
+on: workflow_dispatch
+jobs:
+  diag:
+    runs-on: [self-hosted, ofpc]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python version
+        run: python --version
+      - name: Show machine id
+        run: python megan-search/server.py --showid
+      - name: Test megan reachability
+        shell: python
+        run: |
+          import urllib.request
+          ua={"User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"}
+          for u in ["https://www.meganjewellery.com/","https://www.meganjewellery.com/product/search?search=ring"]:
+              try:
+                  r=urllib.request.urlopen(urllib.request.Request(u,headers=ua),timeout=15)
+                  print(u,"->",r.status)
+              except Exception as e:
+                  print(u,"-> FAIL",repr(e)[:120])

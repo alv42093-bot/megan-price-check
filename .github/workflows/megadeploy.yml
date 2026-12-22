@@ -1,0 +1,18 @@
+name: Megan Deploy (OF)
+on: workflow_dispatch
+jobs:
+  deploy:
+    runs-on: [self-hosted, ofpc]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install + start
+        shell: cmd
+        run: |
+          if not exist C:\megansearch mkdir C:\megansearch
+          copy /y megan-search\server.py C:\megansearch\server.py
+          powershell -Command "Get-CimInstance Win32_Process | Where-Object {$_.CommandLine -like '*megansearch*server.py*'} | ForEach-Object {Stop-Process -Id $_.ProcessId -Force}" 2>nul
+          cd /d C:\megansearch
+          start "" /B pythonw server.py 8788 0.0.0.0
+          schtasks /Create /TN MeganSearchTool /TR "pythonw C:\megansearch\server.py 8788 0.0.0.0" /SC ONLOGON /F
+          timeout /t 4 >nul
+          netstat -ano | find ":8788" | find "LISTENING"
