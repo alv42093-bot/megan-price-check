@@ -10,9 +10,10 @@ jobs:
         run: |
           if not exist C:\megansearch mkdir C:\megansearch
           copy /y megan-search\server.py C:\megansearch\server.py
-          powershell -Command "Get-CimInstance Win32_Process | Where-Object {$_.CommandLine -like '*megansearch*server.py*'} | ForEach-Object {Stop-Process -Id $_.ProcessId -Force}" 2>nul
+          powershell -Command "Get-CimInstance Win32_Process | Where-Object {$_.CommandLine -like '*megansearch*server.py*'} | ForEach-Object {Stop-Process -Id $_.ProcessId -Force}" 2>nul || echo kill-skip
+          echo @echo off > "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\megan-search.bat"
+          echo start "" /B pythonw C:\megansearch\server.py 8788 0.0.0.0 >> "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\megan-search.bat"
           cd /d C:\megansearch
           start "" /B pythonw server.py 8788 0.0.0.0
-          schtasks /Create /TN MeganSearchTool /TR "pythonw C:\megansearch\server.py 8788 0.0.0.0" /SC ONLOGON /F
-          timeout /t 4 >nul
+          ping -n 6 127.0.0.1 >nul
           netstat -ano | find ":8788" | find "LISTENING"
