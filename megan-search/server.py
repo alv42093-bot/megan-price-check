@@ -943,7 +943,7 @@ if __name__ == "__main__":
         print("HOST: " + socket.gethostname() + "  IP: " + _lan_ip())
         sys.exit(0)
     port = int(args[0]) if len(args) > 0 else 8788
-    bind = args[1] if len(args) > 1 else "127.0.0.1"
+    bind = args[1] if len(args) > 1 else "0.0.0.0"
     MID = machine_id()
     IH = id_hash(MID)
     intact = check_integrity()
